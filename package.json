@@ -1,0 +1,14 @@
+{
+  "name": "briefready",
+  "version": "1.0.0",
+  "private": true,
+  "description": "From vague project requests to clear, evidence-backed briefs",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c gray,white \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm run start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
