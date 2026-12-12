@@ -79,7 +79,7 @@ export function IntakeView({
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-12 md:py-16">
       <div className="mb-8">
         <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-[#8C8C85]">
           Requirement Clarification Workbench
@@ -113,7 +113,7 @@ export function IntakeView({
 
       {/* Input Card */}
       <div className="rounded-md border border-[#E5E5E0] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E5E5E0] px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E0] px-4 py-2.5">
           <label
             htmlFor="client-request-input"
             className="font-mono text-xs font-medium text-[#5C5C57]"
@@ -204,7 +204,7 @@ export function IntakeView({
             type="button"
             disabled={loading || requestText.trim().length < 10}
             onClick={onAnalyze}
-            className="inline-flex items-center justify-center gap-2 rounded bg-[#141413] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex w-full items-center justify-center gap-2 rounded bg-[#141413] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
           >
             {loading ? (
               <>

@@ -247,7 +247,7 @@ export function BriefChecklistTab({ brief, onUpdateBrief }) {
 
       {/* Interactive Deliverables & Readiness Checklist */}
       <section className="rounded-md border border-[#E5E5E0] bg-white p-4">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#5C5C57]">
               Deliverables & Readiness Checklist
@@ -283,7 +283,7 @@ export function BriefChecklistTab({ brief, onUpdateBrief }) {
                 type="text"
                 value={item.text}
                 onChange={(e) => updateChecklistText(item.id, e.target.value)}
-                className={`flex-1 bg-transparent text-xs focus:outline-none ${
+                className={`min-w-0 flex-1 bg-transparent text-xs focus:outline-none ${
                   item.done ? 'text-[#8C8C85] line-through' : 'text-[#141413]'
                 }`}
               />
@@ -304,7 +304,7 @@ export function BriefChecklistTab({ brief, onUpdateBrief }) {
             value={newCheckItem}
             onChange={(e) => setNewCheckItem(e.target.value)}
             placeholder="Add checklist item..."
-            className="flex-1 rounded border border-[#D6D6D0] px-3 py-1.5 text-xs focus:border-[#141413] focus:outline-none"
+            className="min-w-0 flex-1 rounded border border-[#D6D6D0] px-3 py-1.5 text-xs focus:border-[#141413] focus:outline-none"
           />
           <button
             type="submit"

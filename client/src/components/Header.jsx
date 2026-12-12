@@ -3,9 +3,9 @@ import { RotateCcw, ShieldCheck } from 'lucide-react';
 export function Header({ hasAnalysis, analysisMode, onReset }) {
   return (
     <header className="sticky top-0 z-30 border-b border-[#E5E5E0] bg-[#FAFAF8]/95 backdrop-blur-xs">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded border border-[#141413] bg-[#141413] text-xs font-semibold tracking-tight text-white">
+      <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#141413] bg-[#141413] text-xs font-semibold tracking-tight text-white">
             BR
           </div>
           <div className="flex items-baseline gap-2.5">
@@ -18,7 +18,7 @@ export function Header({ hasAnalysis, analysisMode, onReset }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <span
             className="hidden items-center gap-1.5 rounded border border-[#E5E5E0] bg-white px-2.5 py-1 font-mono text-[11px] text-[#5C5C57] md:inline-flex"
             title="Submitted requests are not stored in any database and are cleared on reset."
@@ -29,7 +29,7 @@ export function Header({ hasAnalysis, analysisMode, onReset }) {
 
           {analysisMode && (
             <span
-              className={`rounded border px-2.5 py-1 font-mono text-[11px] ${
+              className={`rounded border px-2 py-0.5 font-mono text-[10px] sm:px-2.5 sm:py-1 sm:text-[11px] ${
                 analysisMode === 'gemini-live'
                   ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]'
                   : 'border-[#FED7AA] bg-[#FFF7ED] text-[#9A3412]'
@@ -43,10 +43,11 @@ export function Header({ hasAnalysis, analysisMode, onReset }) {
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded border border-[#D6D6D0] bg-white px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413] hover:bg-[#F5F5F2]"
+              className="inline-flex items-center gap-1.5 rounded border border-[#D6D6D0] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413] hover:bg-[#F5F5F2] sm:px-3 sm:py-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              New Request
+              <span className="hidden xs:inline sm:inline">New Request</span>
+              <span className="sm:hidden">New</span>
             </button>
           )}
         </div>

@@ -41,6 +41,7 @@ export default function App() {
   const [activeQuote, setActiveQuote] = useState('');
   const [approved, setApproved] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
+  const [mobileSourceOpen, setMobileSourceOpen] = useState(false);
 
   useEffect(() => {
     fetch(apiUrl('/api/health'), { cache: 'no-store' })
@@ -403,7 +404,7 @@ export default function App() {
           setDemoMode={setDemoMode}
         />
       ) : (
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
+        <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-6">
           {/* Guided Workflow Bar + Live Sync Feedback */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E5E5E0] bg-white px-4 py-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-2 text-[#5C5C57]">
@@ -449,23 +450,47 @@ export default function App() {
             </div>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+            {/* Mobile/Tablet Collapsible Toggle for Source & Metrics */}
+            <div className="lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileSourceOpen((v) => !v)}
+                className="flex w-full items-center justify-between rounded-md border border-[#E5E5E0] bg-white px-4 py-2.5 text-left text-xs font-medium text-[#141413]"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#8C8C85]">
+                    Original Request &amp; Metrics
+                  </span>
+                  <span className="rounded border border-[#E5E5E0] bg-[#FAFAF8] px-1.5 py-0.5 font-mono text-[10px] text-[#141413]">
+                    {analysis.metrics.completenessScore}% complete
+                  </span>
+                </span>
+                <span className="font-mono text-[11px] text-[#5C5C57]">
+                  {mobileSourceOpen ? 'Hide ▲' : 'Show ▼'}
+                </span>
+              </button>
+            </div>
+
             {/* Left Split Pane: Preserved Original Request & Indicators */}
-            <div className="lg:col-span-5 xl:col-span-4">
+            <div className={`${mobileSourceOpen ? 'block' : 'hidden'} lg:col-span-5 lg:block xl:col-span-4`}>
               <SourcePane
                 originalText={originalText}
                 analysis={analysis}
                 activeQuote={activeQuote}
-                onSelectQuote={setActiveQuote}
+                onSelectQuote={(q) => {
+                  setActiveQuote(q);
+                  if (q) setMobileSourceOpen(true);
+                }}
                 onReanalyzeRequest={handleAnalyze}
                 reanalyzing={reanalyzing}
               />
             </div>
 
             {/* Right Split Pane: Structured Review Workbench */}
-            <div className="lg:col-span-7 xl:col-span-8">
+            <div className="min-w-0 lg:col-span-7 xl:col-span-8">
               {/* Minimal Tab Bar */}
-              <div className="mb-5 flex flex-wrap gap-1 border-b border-[#E5E5E0]">
+              <div className="mb-5 flex flex-nowrap gap-1 overflow-x-auto border-b border-[#E5E5E0]">
                 {TABS.map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
@@ -473,7 +498,7 @@ export default function App() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors ${
+                      className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-medium transition-colors sm:px-3.5 ${
                         isActive
                           ? 'border-[#141413] text-[#141413]'
                           : 'border-transparent text-[#8C8C85] hover:text-[#141413]'
