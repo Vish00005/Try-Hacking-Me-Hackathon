@@ -15,14 +15,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../.env'), override: true });
 
 const app = express();
+app.set('trust proxy', 1);
+
 const PORT = process.env.PORT || 5001;
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 app.use(helmet());
 app.use(
   cors({
-    origin: CLIENT_ORIGIN,
-    methods: ['GET', 'POST'],
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
+    methods: ['GET', 'POST', 'OPTIONS'],
   })
 );
 app.use(express.json({ limit: '50kb' }));
@@ -35,6 +47,10 @@ const analyzeLimiter = rateLimit({
   message: {
     error: 'Too many analysis requests. Please wait a few minutes before trying again.',
   },
+});
+
+app.get('/', (_req, res) => {
+  res.json({ status: 'ok', service: 'BriefReady API' });
 });
 
 app.get('/api/health', (_req, res) => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from './utils/api';
 import { Header } from './components/Header';
 import { IntakeView } from './components/IntakeView';
 import { SourcePane } from './components/SourcePane';
@@ -42,7 +43,7 @@ export default function App() {
   const [reviewerName, setReviewerName] = useState('');
 
   useEffect(() => {
-    fetch('/api/health', { cache: 'no-store' })
+    fetch(apiUrl('/api/health'), { cache: 'no-store' })
       .then((r) => {
         if (!r.ok) throw new Error('Health check failed');
         return r.json();
@@ -55,7 +56,7 @@ export default function App() {
         setApiConnected(false);
       });
 
-    fetch('/api/samples')
+    fetch(apiUrl('/api/samples'))
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.samples) && data.samples.length > 0) {
@@ -176,7 +177,7 @@ export default function App() {
     }
     setError('');
     try {
-      const res = await fetch('/api/analyze', {
+      const res = await fetch(apiUrl('/api/analyze'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestText: textToAnalyze, demoMode }),
@@ -238,7 +239,7 @@ export default function App() {
     setError('');
     const target = analysis.findings.find((f) => f.id === id);
 
-    const res = await fetch('/api/verify-clarification', {
+    const res = await fetch(apiUrl('/api/verify-clarification'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -302,7 +303,7 @@ export default function App() {
   const addFinding = async ({ title, detail, category }) => {
     setApproved(false);
     setError('');
-    const res = await fetch('/api/verify-clarification', {
+    const res = await fetch(apiUrl('/api/verify-clarification'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

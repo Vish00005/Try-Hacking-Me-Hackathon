@@ -170,7 +170,16 @@ export function IntakeView({
             {!apiConnected ? (
               <span className="inline-flex items-center gap-1.5 text-xs text-[#991B1B]">
                 <Sparkles className="h-3.5 w-3.5" />
-                Backend API unreachable — start with <code className="font-mono">npm run dev</code>
+                {import.meta.env.PROD ? (
+                  <>
+                    Backend API unreachable — check <code className="font-mono">VITE_API_URL</code> and{' '}
+                    <code className="font-mono">CLIENT_ORIGIN</code>
+                  </>
+                ) : (
+                  <>
+                    Backend API unreachable — start with <code className="font-mono">npm run dev</code>
+                  </>
+                )}
               </span>
             ) : geminiConfigured ? (
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#5C5C57]">
