@@ -11,18 +11,18 @@ import {
 
 const BADGE_STYLES = {
   confirmed: {
-    label: 'Confirmed',
-    cls: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]',
+    label: 'In request',
+    cls: 'border-[#D0E8DF] bg-[#EFF8F4] text-[#277A64]',
     Icon: CheckCircle2,
   },
   unclear: {
-    label: 'Unclear',
-    cls: 'border-[#FED7AA] bg-[#FFF7ED] text-[#9A3412]',
+    label: 'Needs detail',
+    cls: 'border-[#F0E1C4] bg-[#FBF6EA] text-[#89601C]',
     Icon: HelpCircle,
   },
   missing: {
-    label: 'Missing',
-    cls: 'border-[#D1D5DB] bg-[#F3F4F6] text-[#374151]',
+    label: 'Not mentioned',
+    cls: 'border-[#DCE3ED] bg-[#F3F6FA] text-[#627188]',
     Icon: MinusCircle,
   },
 };
@@ -193,14 +193,14 @@ export function FindingsTab({
   };
 
   return (
-    <div className="space-y-5">
+      <div className="space-y-4">
       {/* Contradictions Banner */}
       {contradictions?.length > 0 && (
         <section className="rounded-md border border-[#FECACA] bg-[#FEF2F2]/70 p-4">
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-[#991B1B]" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
-              Potential Contradictions Detected ({contradictions.length})
+            <h3 className="text-sm font-semibold text-[#8B3F3F]">
+              Some details don’t match ({contradictions.length})
             </h3>
           </div>
           <div className="space-y-3">
@@ -236,12 +236,12 @@ export function FindingsTab({
                         : 'border-[#D6D6D0] bg-white text-[#5C5C57] hover:border-[#141413]'
                     }`}
                   >
-                    {c.resolved ? 'Resolved' : 'Mark Resolved'}
+                    {c.resolved ? 'Done' : 'Mark as handled'}
                   </button>
                 </div>
                 <p className="mt-2 text-xs text-[#141413]">{c.description}</p>
                 <p className="mt-1 text-xs text-[#5C5C57]">
-                  <span className="font-medium">Action:</span> {c.resolutionPrompt}
+                  <span className="font-medium">Ask the client:</span> {c.resolutionPrompt}
                 </p>
               </div>
             ))}
@@ -250,20 +250,20 @@ export function FindingsTab({
       )}
 
       {/* Filter & Add Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {['all', 'confirmed', 'unclear', 'missing'].map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`rounded border px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 filter === key
-                  ? 'border-[#141413] bg-[#141413] text-white'
-                  : 'border-[#E5E5E0] bg-white text-[#5C5C57] hover:border-[#141413] hover:text-[#141413]'
+                  ? 'border-[#31558F] bg-[#31558F] text-white'
+                  : 'border-[#DCE3ED] bg-white text-[#52627A] hover:border-[#7893C4] hover:text-[#263750]'
               }`}
             >
-              {key} ({counts[key]})
+              {{ all: 'All', confirmed: 'In request', unclear: 'Needs detail', missing: 'Not mentioned' }[key]} <span className="opacity-75">{counts[key]}</span>
             </button>
           ))}
         </div>
@@ -271,10 +271,10 @@ export function FindingsTab({
         <button
           type="button"
           onClick={() => setShowAddForm((v) => !v)}
-          className="inline-flex items-center gap-1 rounded border border-[#E5E5E0] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] hover:border-[#141413]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE3ED] bg-white px-3 py-1.5 text-xs font-semibold text-[#34445E] hover:border-[#7893C4]"
         >
           <Plus className="h-3.5 w-3.5" />
-          Add Requirement
+          Add a detail
         </button>
       </div>
 
@@ -282,32 +282,24 @@ export function FindingsTab({
       {showAddForm && (
         <form
           onSubmit={handleAddSubmit}
-          className="space-y-3 rounded-md border border-[#141413] bg-white p-4"
+          className="space-y-3 rounded-xl border border-[#DCE3ED] bg-white p-4"
         >
           <p className="text-[11px] text-[#5C5C57]">
-            Enter a requirement and concrete detail—status is automatically verified as Confirmed,
-            Unclear, or Missing.
+            What else should this project include? Add a detail and we’ll check whether it’s clear.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             <input
               type="text"
               required
-              placeholder="Requirement title (e.g. Target deadline)"
+              placeholder="What needs deciding? (e.g. launch date)"
               value={newFinding.title}
               onChange={(e) => setNewFinding({ ...newFinding, title: e.target.value })}
-              className="rounded border border-[#D6D6D0] px-3 py-1.5 text-xs focus:border-[#141413] focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder="Category (e.g. Timeline, Scope)"
-              value={newFinding.category}
-              onChange={(e) => setNewFinding({ ...newFinding, category: e.target.value })}
               className="rounded border border-[#D6D6D0] px-3 py-1.5 text-xs focus:border-[#141413] focus:outline-none"
             />
           </div>
           <textarea
             rows={2}
-            placeholder="Concrete detail (e.g. 14 days, 5 pages, Stripe checkout)..."
+            placeholder="Add what you know so far (for example: launch by 20 May)…"
             value={newFinding.detail}
             onChange={(e) => setNewFinding({ ...newFinding, detail: e.target.value })}
             className="w-full rounded border border-[#D6D6D0] px-3 py-1.5 text-xs focus:border-[#141413] focus:outline-none"
@@ -324,7 +316,7 @@ export function FindingsTab({
               type="submit"
               className="rounded bg-[#141413] px-3 py-1 text-xs font-medium text-white"
             >
-              Verify & Add
+              Check and add
             </button>
           </div>
         </form>
@@ -342,22 +334,21 @@ export function FindingsTab({
             <article
               key={f.id}
               onClick={() => f.quote && onSelectQuote(f.quote)}
-              className={`rounded-md border bg-white p-4 transition-colors ${
+              className={`rounded-xl border bg-white p-4 transition-colors ${
                 isHighlighted
-                  ? 'border-[#141413] ring-1 ring-[#141413]'
-                  : 'border-[#E5E5E0] hover:border-[#C5C5BE]'
+                  ? 'border-[#7893C4] ring-2 ring-[#E5EBF6]'
+                  : 'border-[#DCE3ED] hover:border-[#B8C7DD]'
               } ${f.quote ? 'cursor-pointer' : ''}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${badge.cls}`}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${badge.cls}`}
                     title="Classification is automatically determined from the provided detail"
                   >
                     <BadgeIcon className="h-3 w-3" />
                     {badge.label}
                   </span>
-                  <span className="font-mono text-[11px] text-[#8C8C85]">{f.category}</span>
                 </div>
 
                 {/* Human Action Controls (no manual status dropdown) */}
@@ -369,14 +360,14 @@ export function FindingsTab({
                     <button
                       type="button"
                       onClick={() => startClarify(f)}
-                      className={`inline-flex items-center gap-1 rounded border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                         f.classification === 'confirmed'
-                          ? 'border-[#E5E5E0] bg-[#FAFAF8] text-[#5C5C57] hover:border-[#141413] hover:text-[#141413]'
-                          : 'border-[#141413] bg-[#141413] text-white hover:opacity-90'
+                          ? 'border-[#DCE3ED] bg-white text-[#52627A] hover:border-[#7893C4]'
+                          : 'border-[#31558F] bg-[#31558F] text-white hover:bg-[#274779]'
                       }`}
                     >
                       <Edit3 className="h-3 w-3" />
-                      {f.classification === 'confirmed' ? 'Edit' : 'Provide Detail'}
+                      {f.classification === 'confirmed' ? 'Change' : 'Add answer'}
                     </button>
                   )}
 
@@ -472,28 +463,18 @@ export function FindingsTab({
                 );
               })() : (
                 <>
-                  <h4 className="mt-2.5 text-sm font-medium text-[#141413]">{f.title}</h4>
-
-                  {f.quote && (
-                    <div className="mt-2 flex items-start justify-between gap-2 rounded border border-[#E5E5E0] bg-[#FAFAF8] px-3 py-2">
-                      <p className="font-mono text-xs leading-relaxed text-[#141413]">
-                        "{f.quote}"
-                      </p>
-                      <span
-                        className={`shrink-0 font-mono text-[10px] ${
-                          f.quoteVerified ? 'text-[#166534]' : 'text-[#9A3412]'
-                        }`}
-                      >
-                        {f.quoteVerified ? 'Verified' : 'Unverified'}
-                      </span>
-                    </div>
-                  )}
+                  <h4 className="mt-2.5 text-sm font-semibold leading-relaxed text-[#263750]">{f.title}</h4>
 
                   {f.verificationNote && (
-                    <p className="mt-1.5 text-[11px] text-[#9A3412]">{f.verificationNote}</p>
+                    <p className="mt-1.5 text-xs text-[#89601C]">{f.verificationNote}</p>
                   )}
 
-                  <p className="mt-2 text-xs leading-relaxed text-[#5C5C57]">{f.explanation}</p>
+                  {f.classification !== 'confirmed' && f.explanation && <p className="mt-1.5 text-xs leading-relaxed text-[#66758A]">{f.explanation}</p>}
+                  {f.quote && <details className="mt-2 border-t border-[#E8EDF3] pt-2" onClick={(e) => e.stopPropagation()}>
+                    <summary className="cursor-pointer text-xs font-medium text-[#52627A]">See original wording</summary>
+                    <button type="button" onClick={() => onSelectQuote(f.quote)} className="mt-2 w-full rounded-lg bg-[#F6F8FB] px-3 py-2 text-left text-xs leading-relaxed text-[#445670] hover:bg-[#EDF2F8]">“{f.quote}”{f.sourceLabel && <span className="mt-1 block text-[10px] text-[#7B8798]">From {f.sourceLabel}</span>}</button>
+                    <span className={`mt-1 block text-[10px] ${f.quoteVerified ? 'text-[#277A64]' : 'text-[#89601C]'}`}>{f.quoteVerified ? 'Matches the request' : 'Could not match exactly'}</span>
+                  </details>}
                 </>
               )}
             </article>

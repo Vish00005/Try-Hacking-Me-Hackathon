@@ -10,6 +10,8 @@ import {
   verifyClarificationInput,
 } from './services/geminiService.js';
 import { SAMPLE_REQUESTS } from './data/samples.js';
+import mammoth from 'mammoth';
+import { PDFParse } from 'pdf-parse';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../.env'), override: true });
@@ -37,7 +39,7 @@ app.use(
     methods: ['GET', 'POST', 'OPTIONS'],
   })
 );
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '13mb' }));
 
 const analyzeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -96,6 +98,30 @@ app.post('/api/analyze', analyzeLimiter, async (req, res) => {
         err.message ||
         'Unable to complete requirement analysis. Please check your API configuration or try again.',
     });
+  }
+});
+
+app.post('/api/extract-file', analyzeLimiter, async (req, res) => {
+  try {
+    const { fileName, data, mimeType } = req.body || {};
+    if (typeof data !== 'string' || data.length > 12_000_000) {
+      return res.status(400).json({ error: 'Please select a file smaller than 9 MB.' });
+    }
+    const ext = path.extname(String(fileName || '')).toLowerCase();
+    let text = '';
+    if (['.txt', '.md'].includes(ext)) text = Buffer.from(data, 'base64').toString('utf8');
+    else if (ext === '.docx') {
+      const result = await mammoth.extractRawText({ buffer: Buffer.from(data, 'base64') });
+      text = result.value;
+    } else if (ext === '.pdf') {
+      const parser = new PDFParse({ data: Buffer.from(data, 'base64') });
+      try { const result = await parser.getText(); text = result.text; }
+      finally { await parser.destroy(); }
+    } else return res.status(415).json({ error: 'Supported formats: PDF, DOCX, TXT, and MD.' });
+    if (!text.trim()) return res.status(422).json({ error: 'No readable text found in that file.' });
+    return res.json({ text: `[Source: ${String(fileName).replace(/[\r\n\[\]]/g, '')}]\n${text.trim()}` });
+  } catch (err) {
+    return res.status(400).json({ error: `Could not read file: ${err.message}` });
   }
 });
 

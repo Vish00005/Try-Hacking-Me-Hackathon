@@ -2,17 +2,17 @@ import { RotateCcw, ShieldCheck } from 'lucide-react';
 
 export function Header({ hasAnalysis, analysisMode, onReset }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E5E5E0] bg-[#FAFAF8]/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-30 border-b border-[#DCE3ED] bg-[#F8FAFC]/95 backdrop-blur-xs">
       <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#141413] bg-[#141413] text-xs font-semibold tracking-tight text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#31558F] bg-[#31558F] text-xs font-semibold tracking-tight text-white shadow-sm shadow-[#31558F]/20">
             BR
           </div>
           <div className="flex items-baseline gap-2.5">
-            <span className="text-[15px] font-semibold tracking-tight text-[#141413]">
+              <span className="text-[15px] font-bold tracking-tight text-[#1C2B44]">
               BriefReady
             </span>
-            <span className="hidden text-xs text-[#8C8C85] sm:inline">
+              <span className="hidden text-xs text-[#78869A] sm:inline">
               Evidence-backed requirement review
             </span>
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Info, Mic, MicOff, Sparkles } from 'lucide-react';
+import { ArrowRight, Info, Mic, MicOff, Sparkles, Upload } from 'lucide-react';
+import { apiUrl } from '../utils/api';
 
 export function IntakeView({
   requestText,
@@ -16,6 +17,8 @@ export function IntakeView({
   const charCount = requestText.length;
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState('');
+  const [fileError, setFileError] = useState('');
+  const [extracting, setExtracting] = useState(false);
   const recognitionRef = useRef(null);
 
   const SpeechRecognition =
@@ -78,33 +81,63 @@ export function IntakeView({
     setIsListening(true);
   };
 
+  const uploadFile = async (file) => {
+    if (!file) return;
+    setFileError(''); setExtracting(true);
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const response = await fetch(apiUrl('/api/extract-file'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: file.name, mimeType: file.type, data }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not read file.');
+      setRequestText((previous) => previous.trim() ? `${previous.trim()}\n\n${result.text}` : result.text);
+    } catch (err) { setFileError(err.message); }
+    finally { setExtracting(false); }
+  };
+
+  const labelThread = () => {
+    const messages = requestText.split(/(?=^From:\s*.+$)/gim).filter((part) => part.trim());
+    if (messages.length < 2) return;
+    setRequestText(messages.map((message, index) => {
+      const sender = message.match(/^From:\s*(.+)$/im)?.[1]?.trim() || `Message ${index + 1}`;
+      return `[Message ${index + 1} — ${sender}]\n${message.trim()}`;
+    }).join('\n\n'));
+  };
+
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-12 md:py-16">
-      <div className="mb-8">
-        <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-[#8C8C85]">
-          Requirement Clarification Workbench
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#141413] sm:text-3xl">
-          Turn a vague client request into an evidence-backed brief.
-        </h1>
-        <p className="mt-2.5 text-sm leading-relaxed text-[#5C5C57]">
-          Paste or dictate an informal email, chat message, or project note. BriefReady separates{' '}
-          <span className="font-medium text-[#141413]">Confirmed</span> facts with exact source
-          quotes from <span className="font-medium text-[#141413]">Unclear</span> wording and{' '}
-          <span className="font-medium text-[#141413]">Missing</span> decisions—so nothing is
-          silently assumed.
-        </p>
+    <main className="intake-page mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pt-12 lg:pt-16">
+      <div className="intake-intro">
+        <div className="intake-copy">
+          <p className="intake-kicker"><span className="intake-kicker-dot" /> Project clarity starts here</p>
+          <h1>Make the brief<br className="hidden sm:block" /> <em>before</em> the build.</h1>
+          <p className="intake-lede">
+            Turn the first client message into a brief your team can trust. We keep every decision tied to its source, and surface the gaps that still need an answer.
+          </p>
+        </div>
+        <div className="intake-method" aria-label="How BriefReady works">
+          <div className="method-heading"><span>From request to ready</span><span className="method-line" /></div>
+          <div className="method-step"><span className="method-mark mark-confirmed">✓</span><div><strong>Keep what’s clear</strong><small>Facts stay linked to the original words.</small></div></div>
+          <div className="method-step"><span className="method-mark mark-open">?</span><div><strong>Find what’s missing</strong><small>Open decisions are easy to review.</small></div></div>
+          <div className="method-step"><span className="method-mark mark-brief">↗</span><div><strong>Shape a usable brief</strong><small>Edit, approve, then share with your team.</small></div></div>
+        </div>
       </div>
 
       {/* Sample Requests */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-[#8C8C85]">Try a sample:</span>
+      <div className="intake-samples">
+        <span className="samples-label">Start with an example</span>
         {samples.map((sample) => (
           <button
             key={sample.id}
             type="button"
             onClick={() => setRequestText(sample.text)}
-            className="rounded border border-[#E5E5E0] bg-white px-2.5 py-1 text-xs text-[#5C5C57] transition-colors hover:border-[#141413] hover:text-[#141413]"
+            className="sample-chip"
           >
             {sample.label}
           </button>
@@ -112,15 +145,20 @@ export function IntakeView({
       </div>
 
       {/* Input Card */}
-      <div className="rounded-md border border-[#E5E5E0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E0] px-4 py-2.5">
+      <div className="intake-editor">
+        <div className="editor-topline">
           <label
             htmlFor="client-request-input"
-            className="font-mono text-xs font-medium text-[#5C5C57]"
+            className="editor-label"
           >
-            CLIENT PROJECT REQUEST (ENGLISH)
+            The client’s words
           </label>
           <div className="flex items-center gap-3">
+            <label className="tool-button">
+              <Upload className="h-3 w-3" /> {extracting ? 'Reading…' : 'Upload spec'}
+              <input type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" className="hidden" disabled={extracting} onChange={(e) => uploadFile(e.target.files?.[0])} />
+            </label>
+            {/^From:\s*.+\n[\s\S]*From:\s*.+/im.test(requestText) && <button type="button" onClick={labelThread} className="tool-button">Label messages</button>}
             {voiceSupported && (
               <button
                 type="button"
@@ -128,23 +166,23 @@ export function IntakeView({
                 className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
                   isListening
                     ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                    : 'border-[#E5E5E0] bg-[#FAFAF8] text-[#141413] hover:border-[#141413]'
+                    : 'border-[#DCE2EA] bg-white text-[#34445B] hover:border-[#5475B8]'
                 }`}
               >
                 {isListening ? (
                   <>
                     <MicOff className="h-3 w-3" />
-                    Listening · Stop
+                    Voice Typing
                   </>
                 ) : (
                   <>
                     <Mic className="h-3 w-3" />
-                    Voice Typing
+                  Dictate
                   </>
                 )}
               </button>
             )}
-            <span className="font-mono text-[11px] text-[#8C8C85]">
+            <span className="char-count">
               {charCount.toLocaleString()} / 15,000
             </span>
           </div>
@@ -152,11 +190,11 @@ export function IntakeView({
 
         <textarea
           id="client-request-input"
-          rows={8}
+          rows={9}
           value={requestText}
           onChange={(e) => setRequestText(e.target.value)}
-          placeholder='Paste or use Voice Typing — e.g. "Build a modern e-commerce website ASAP. It needs to be simple, fast, and user-friendly for our customers..."'
-          className="w-full resize-y bg-transparent p-4 text-sm leading-relaxed text-[#141413] placeholder:text-[#A8A8A0] focus:outline-none"
+          placeholder={'Paste a client email, chat, or project note here…\n\nFor example: “We need a new customer portal before the autumn launch. It should be easy to use and work on mobile.”'}
+          className="intake-textarea"
         />
 
         {voiceError && (
@@ -165,7 +203,7 @@ export function IntakeView({
           </div>
         )}
 
-        <div className="flex flex-col gap-3 border-t border-[#E5E5E0] bg-[#FAFAF8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="editor-footer">
           <div className="flex items-center gap-3">
             {!apiConnected ? (
               <span className="inline-flex items-center gap-1.5 text-xs text-[#991B1B]">
@@ -204,7 +242,7 @@ export function IntakeView({
             type="button"
             disabled={loading || requestText.trim().length < 10}
             onClick={onAnalyze}
-            className="inline-flex w-full items-center justify-center gap-2 rounded bg-[#141413] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+            className="analyze-button"
           >
             {loading ? (
               <>
@@ -220,6 +258,7 @@ export function IntakeView({
           </button>
         </div>
       </div>
+      {fileError && <p className="mt-2 text-xs text-[#991B1B]">{fileError}</p>}
 
       {error && (
         <div
@@ -231,8 +270,8 @@ export function IntakeView({
       )}
 
       {/* Transparency & Privacy Notice (Section 10) */}
-      <div className="mt-6 flex items-start gap-2.5 rounded border border-[#E5E5E0] bg-white px-4 py-3 text-xs leading-relaxed text-[#5C5C57]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8C8C85]" />
+      <div className="intake-privacy">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5973A6]" />
         <div>
           <span className="font-medium text-[#141413]">Privacy & AI Processing Notice:</span>{' '}
           Your request text is sent to Google Gemini for structured analysis when live AI is
