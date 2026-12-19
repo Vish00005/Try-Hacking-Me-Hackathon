@@ -5,6 +5,7 @@ import {
   formatBriefAsMarkdown,
   formatQuestionsText,
 } from '../utils/exportBrief';
+import { decodePayload } from '../utils/clarification';
 
 export function ReviewExportTab({
   analysis,
@@ -13,14 +14,22 @@ export function ReviewExportTab({
   setApproved,
   reviewerName,
   setReviewerName,
+  onImportClarifications,
 }) {
   const [copiedBrief, setCopiedBrief] = useState(false);
   const [copiedQuestions, setCopiedQuestions] = useState(false);
+  const [responseCode, setResponseCode] = useState('');
+  const [importError, setImportError] = useState('');
+  const [copiedTasks, setCopiedTasks] = useState(false);
 
   const unresolvedContradictions =
     analysis.contradictions?.filter((c) => !c.resolved).length || 0;
 
   const markdownPreview = formatBriefAsMarkdown(analysis, originalText, reviewerName);
+  const confirmedTasks = (analysis.findings || []).filter((f) => f.classification === 'confirmed').map((f) => ({ title: f.title, category: f.category, evidence: f.quote || undefined }));
+  const pendingTasks = (analysis.findings || []).filter((f) => f.classification !== 'confirmed').map((f) => ({ title: f.title, status: f.classification, detail: f.explanation }));
+  const taskMarkdown = `# Developer Task Breakdown\n\n## Confirmed deliverables\n${confirmedTasks.length ? confirmedTasks.map((t) => `- [ ] ${t.title}${t.evidence ? ` — Evidence: “${t.evidence}”` : ''}`).join('\n') : '- None confirmed'}\n\n## To be confirmed\n${pendingTasks.length ? pendingTasks.map((t) => `- ${t.title} (${t.status}) — To be confirmed`).join('\n') : '- None'}`;
+  const taskJson = { project: analysis.brief.title, confirmedDeliverables: confirmedTasks, toBeConfirmed: pendingTasks };
 
   const handleCopyBrief = async () => {
     await navigator.clipboard.writeText(markdownPreview);
@@ -99,7 +108,14 @@ export function ReviewExportTab({
         </label>
 
         {/* Export Actions */}
+        <div className="rounded border border-[#E5E5E0] bg-[#FAFAF8] p-3">
+          <label className="block text-xs font-medium">Import client response link/code</label>
+          <div className="mt-2 flex gap-2"><input value={responseCode} onChange={(e) => setResponseCode(e.target.value)} placeholder="Paste the response URL or encoded code" className="min-w-0 flex-1 rounded border border-[#D6D6D0] px-2 py-1.5 text-xs"/><button type="button" onClick={async () => { try { const value = responseCode.includes('?response=') ? new URL(responseCode).searchParams.get('response') : responseCode.trim(); await onImportClarifications(decodePayload(value)); setImportError(''); setResponseCode(''); } catch (err) { setImportError(err.message || 'Could not read that response.'); } }} className="rounded bg-[#141413] px-3 py-1.5 text-xs text-white">Import</button></div>
+          {importError && <p className="mt-1 text-[11px] text-[#991B1B]">{importError}</p>}
+        </div>
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <button type="button" onClick={() => { const blob = new Blob([JSON.stringify(taskJson, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'briefready-task-breakdown.json'; a.click(); URL.revokeObjectURL(url); }} className="inline-flex items-center gap-1.5 rounded border border-[#D6D6D0] bg-white px-3.5 py-2 text-xs font-medium">Download Task JSON</button>
+          <button type="button" onClick={async () => { await navigator.clipboard.writeText(taskMarkdown); setCopiedTasks(true); setTimeout(() => setCopiedTasks(false), 1800); }} className="inline-flex items-center gap-1.5 rounded border border-[#D6D6D0] bg-white px-3.5 py-2 text-xs font-medium">{copiedTasks ? 'Copied Task List' : 'Copy Task Markdown'}</button>
           <button
             type="button"
             disabled={!approved}

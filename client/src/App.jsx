@@ -7,6 +7,8 @@ import { FindingsTab } from './components/FindingsTab';
 import { QuestionsRisksTab } from './components/QuestionsRisksTab';
 import { BriefChecklistTab } from './components/BriefChecklistTab';
 import { ReviewExportTab } from './components/ReviewExportTab';
+import { ClarificationPage } from './components/ClarificationPage';
+import { encodePayload, decodePayload } from './utils/clarification';
 
 const FALLBACK_SAMPLES = [
   {
@@ -17,10 +19,10 @@ const FALLBACK_SAMPLES = [
 ];
 
 const TABS = [
-  { id: 'findings', label: 'Findings & Evidence' },
-  { id: 'questions', label: 'Questions & Risks' },
-  { id: 'brief', label: 'Brief & Checklist' },
-  { id: 'export', label: 'Review & Export' },
+  { id: 'findings', label: 'What we found' },
+  { id: 'questions', label: 'Questions for client' },
+  { id: 'brief', label: 'Project brief' },
+  { id: 'export', label: 'Approve & export' },
 ];
 
 export default function App() {
@@ -42,6 +44,10 @@ export default function App() {
   const [approved, setApproved] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
   const [mobileSourceOpen, setMobileSourceOpen] = useState(false);
+  const [clarificationRequest, setClarificationRequest] = useState(() => {
+    try { const value = new URLSearchParams(location.search).get('clarify'); return value ? decodePayload(value) : null; } catch { return null; }
+  });
+  const [shareLink, setShareLink] = useState('');
 
   useEffect(() => {
     fetch(apiUrl('/api/health'), { cache: 'no-store' })
@@ -374,6 +380,27 @@ export default function App() {
     }));
   };
 
+  const createClarificationLink = () => {
+    const questions = analysis.findings.filter((f) => f.classification === 'unclear' || f.classification === 'missing').map((f) => ({
+      id: f.id, title: f.title, category: f.category,
+      question: analysis.questions.find((q) => q.impactArea === f.category)?.question || f.explanation,
+    }));
+    const payload = encodePayload({ projectTitle: analysis.brief.title, questions });
+    const link = `${location.origin}${location.pathname}?clarify=${payload}`;
+    setShareLink(link);
+    navigator.clipboard?.writeText(link);
+  };
+
+  const importClarifications = async (payload) => {
+    const answers = payload?.answers || [];
+    for (const answer of answers) {
+      if (!answer.answer?.trim()) continue;
+      const target = analysis.findings.find((f) => f.id === answer.id);
+      if (target) await clarifyFinding(target.id, { title: target.title, detail: answer.answer });
+    }
+    showSyncToast(`Imported ${answers.filter((a) => a.answer?.trim()).length} client answer(s)`);
+  };
+
   const updateBrief = (updatedBrief) => {
     setApproved(false);
     setAnalysis((prev) => ({
@@ -383,7 +410,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-[#141413]">
+    <div className="min-h-screen bg-[#F3F6FA] text-[#19243A]">
+      {clarificationRequest ? <ClarificationPage request={clarificationRequest} /> : <>
       <Header
         hasAnalysis={Boolean(analysis)}
         analysisMode={analysis?.analysisMode}
@@ -405,41 +433,17 @@ export default function App() {
         />
       ) : (
         <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-6">
-          {/* Guided Workflow Bar + Live Sync Feedback */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E5E5E0] bg-white px-4 py-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2 text-[#5C5C57]">
-              <button
-                type="button"
-                onClick={() => setActiveTab('findings')}
-                className={`font-medium ${activeTab === 'findings' ? 'text-[#141413] underline underline-offset-4' : 'hover:text-[#141413]'}`}
-              >
-                1. Clarify Findings (
-                {analysis.findings.filter((f) => f.classification !== 'confirmed').length} open)
-              </button>
-              <span className="text-[#D6D6D0]">→</span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('brief')}
-                className={`font-medium ${activeTab === 'brief' ? 'text-[#141413] underline underline-offset-4' : 'hover:text-[#141413]'}`}
-              >
-                2. Edit Brief & Checklist
-              </button>
-              <span className="text-[#D6D6D0]">→</span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('export')}
-                className={`font-medium ${activeTab === 'export' ? 'text-[#141413] underline underline-offset-4' : 'hover:text-[#141413]'}`}
-              >
-                3. Approve & Export PDF
-              </button>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE3ED] bg-white px-4 py-3 sm:px-5">
+            <div>
+              <h1 className="text-base font-semibold text-[#1C2B44]">Review this request</h1>
+              <p className="mt-0.5 text-xs text-[#718096]">{analysis.findings.length} details found · {analysis.findings.filter((f) => f.classification !== 'confirmed').length} need your input</p>
             </div>
-
-            {syncToast && (
-              <span className="rounded border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 font-mono text-[11px] text-[#166534]">
-                {syncToast}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {syncToast && <span role="status" className="text-xs text-[#277A64]">{syncToast}</span>}
+              <button type="button" onClick={createClarificationLink} className="rounded-lg border border-[#DCE3ED] bg-white px-3 py-2 text-xs font-semibold text-[#34445E] hover:border-[#7893C4]">Send questions to client</button>
+            </div>
           </div>
+          {shareLink && <p role="status" className="mb-3 text-xs text-[#277A64]">A link to the client questions was copied. You can paste it into a message.</p>}
 
           {error && (
             <div
@@ -460,10 +464,10 @@ export default function App() {
               >
                 <span className="flex items-center gap-2">
                   <span className="font-mono text-[11px] uppercase tracking-wider text-[#8C8C85]">
-                    Original Request &amp; Metrics
+                    Original request
                   </span>
                   <span className="rounded border border-[#E5E5E0] bg-[#FAFAF8] px-1.5 py-0.5 font-mono text-[10px] text-[#141413]">
-                    {analysis.metrics.completenessScore}% complete
+                    {analysis.metrics.completenessScore}% of details clear
                   </span>
                 </span>
                 <span className="font-mono text-[11px] text-[#5C5C57]">
@@ -548,12 +552,14 @@ export default function App() {
                   setApproved={setApproved}
                   reviewerName={reviewerName}
                   setReviewerName={setReviewerName}
+                  onImportClarifications={importClarifications}
                 />
               )}
             </div>
           </div>
         </main>
       )}
+      </>}
     </div>
   );
 }

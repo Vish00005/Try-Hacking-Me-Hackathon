@@ -95,6 +95,30 @@ const ECOMMERCE_MISSING_CHECKS = [
   },
 ];
 
+const PROJECT_PACKS = {
+  saas: [
+    { category: 'other', forceMissing: true, title: 'Core workflows & roles', priority: 'high', explanation: 'Core user workflows and permission levels are not defined.', question: 'What are the key workflows and user roles for the first release?' },
+    { category: 'other', forceMissing: true, title: 'Authentication & data access', priority: 'high', explanation: 'Sign-in and data access expectations are not stated.', question: 'How should users sign in, and what data can each role access?' },
+  ],
+  mobile: [
+    { category: 'other', forceMissing: true, title: 'Mobile platform & device support', priority: 'high', explanation: 'Target mobile platforms and supported devices are not stated.', question: 'Should the app support iOS, Android, or both, and which device versions?' },
+    { category: 'other', forceMissing: true, title: 'App release & store ownership', priority: 'medium', explanation: 'App store release and account ownership are not stated.', question: 'Who owns the Apple/Google developer accounts and store submission?' },
+  ],
+  marketing: [
+    { category: 'other', forceMissing: true, title: 'Conversion goal & calls to action', priority: 'high', explanation: 'The primary visitor action is not defined.', question: 'What is the main action visitors should take on the site?' },
+    { category: 'other', forceMissing: true, title: 'Lead capture & analytics', priority: 'medium', explanation: 'Lead capture and measurement needs are not stated.', question: 'Do you need a contact or lead form, and what should be measured?' },
+  ],
+};
+
+function findSourceLabel(text, quote) {
+  if (!quote) return '';
+  const index = text.toLowerCase().indexOf(quote.toLowerCase());
+  const prefix = text.slice(0, Math.max(0, index));
+  const markers = [...prefix.matchAll(/^\s*(?:\[Source:\s*([^\]]+)\]|\[Message\s+\d+\s*[-—:]\s*([^\]]+)\]|From:\s*(.+))\s*$/gim)];
+  const last = markers.at(-1);
+  return last ? (last[1] || last[2] || last[3] || '').trim() : '';
+}
+
 /**
  * Converts the strict extraction output ({ language, is_project_request, items, notes })
  * into the full BriefReady workbench payload, verifying every quote against originalText
@@ -212,6 +236,7 @@ export function buildWorkbenchFromExtraction(raw, originalText) {
       explanation,
       category: categoryLabel,
       rawCategory: category,
+      sourceLabel: findSourceLabel(originalText, quote),
     });
 
     if (status === 'unclear') {
@@ -254,16 +279,23 @@ export function buildWorkbenchFromExtraction(raw, originalText) {
   );
   const presentAnyCategories = new Set(findings.map((f) => f.rawCategory));
 
+  const projectPack = /mobile app|ios app|android app/i.test(originalText) ? 'mobile'
+    : /saas|web app|software as a service|dashboard|portal/i.test(originalText) ? 'saas'
+    : /marketing|business website|landing page|company website/i.test(originalText) ? 'marketing' : null;
   const missingChecks = [
     ...CORE_MISSING_CHECKS,
     ...(isEcommerce ? ECOMMERCE_MISSING_CHECKS : []),
+    ...(projectPack ? PROJECT_PACKS[projectPack] : []),
   ];
 
   const openDecisions = [];
   for (const chk of missingChecks) {
-    if (!presentAnyCategories.has(chk.category)) {
+    if (chk.forceMissing || !presentAnyCategories.has(chk.category)) {
+      const checkId = chk.forceMissing
+        ? String(chk.title).toLowerCase().replace(/[^a-z0-9]+/g, '-')
+        : chk.category;
       findings.push({
-        id: `missing-${chk.category}`,
+        id: `missing-${checkId}`,
         title: chk.title,
         classification: 'missing',
         quote: '',
@@ -276,7 +308,7 @@ export function buildWorkbenchFromExtraction(raw, originalText) {
       });
 
       questions.push({
-        id: `q-missing-${chk.category}`,
+        id: `q-missing-${checkId}`,
         question: chk.question,
         priority: chk.priority,
         impactArea: CATEGORY_LABELS[chk.category] || 'Scope',
@@ -357,6 +389,26 @@ export function buildWorkbenchFromExtraction(raw, originalText) {
     });
   }
 
+  // Flag direct numeric conflicts in categories where two different values cannot both be true.
+  const contradictions = [];
+  const conflictCategories = new Set(['pages_screens', 'deadline', 'ecommerce_catalogue', 'budget_payment']);
+  const numericFindings = findings.filter((f) => f.classification === 'confirmed' && f.quote && conflictCategories.has(f.rawCategory));
+  for (let i = 0; i < numericFindings.length; i++) {
+    for (let j = i + 1; j < numericFindings.length; j++) {
+      const a = numericFindings[i]; const b = numericFindings[j];
+      if (a.rawCategory !== b.rawCategory) continue;
+      const valuesA = a.quote.match(/\b\d+(?:\.\d+)?\b/g) || [];
+      const valuesB = b.quote.match(/\b\d+(?:\.\d+)?\b/g) || [];
+      if (!valuesA.length || !valuesB.length || valuesA.some((value) => valuesB.includes(value))) continue;
+      contradictions.push({
+        id: `contradiction-${contradictions.length + 1}`, phraseA: a.quote, phraseB: b.quote,
+        sourceLabelA: a.sourceLabel, sourceLabelB: b.sourceLabel,
+        description: `The request gives different numeric values for ${a.category.toLowerCase()}.`,
+        resolutionPrompt: 'Which value should the project team use?', resolved: false,
+      });
+    }
+  }
+
   return {
     isProjectRequest: true,
     language,
@@ -368,6 +420,7 @@ export function buildWorkbenchFromExtraction(raw, originalText) {
         : 'No explicit project type phrase was quoted; treat as an interpretation.',
       isInterpretation: true,
     },
+    projectPack: projectPack || (isEcommerce ? 'ecommerce' : 'general'),
     metrics: {
       completenessScore,
       aiConfidence: totalQuotedFindings > 0 ? Math.round((verifiedQuotes / totalQuotedFindings) * 100) : 75,
@@ -380,7 +433,7 @@ export function buildWorkbenchFromExtraction(raw, originalText) {
     },
     findings,
     vagueTerms,
-    contradictions: [],
+    contradictions,
     questions,
     risks,
     brief: {
